@@ -40,7 +40,7 @@ vec2 u=(q-dish.xy)/max(dish.z,.01);float r=length(u),an=T*.035,e=smoothstep(1.0,
 if(mic>.001){vec2 v=mat2(cos(an),-sin(an),sin(an),cos(an))*u;vec3 m=texture2D(A,v*.47/zoom+.5).rgb;m*=1.25;float s=exp(-pow((u.x-sin(T*.55)*1.1)*5.,2.));m+=m*s*1.5+vec3(.05,.13,.15)*s;m=mix(m,vec3(.07,.12,.26),smoothstep(.55,1.05,r)*.6);o=mix(o,m,mic*e);}
 if(pho>.001){vec3 m=texture2D(B,u*.49/mix(1.12,1.,pho)+.5).rgb;o=mix(o,m,pho*e);}return o;}
 void main(){vec2 p=(gl_FragCoord.xy-.5*res)/res.y;float d=sd(p),px=1.4/res.y;vec3 col=bg(p);col*=1.-.20*exp(-max(sd(p+vec2(0.,.035)),0.)*15.);
-if(d<px){vec2 e=vec2(.0018,0.);vec2 g=normalize(vec2(sd(p+e.xy)-sd(p-e.xy),sd(p+e.yx)-sd(p-e.yx))+1e-5);float t=clamp(-d/.15,0.,1.),b=pow(1.-t,3.);vec2 f=-g*b*.19*(1.-.72*max(mic,pho));
+if(d<px){vec2 e=vec2(.0018,0.);vec2 g=normalize(vec2(sd(p+e.xy)-sd(p-e.xy),sd(p+e.yx)-sd(p-e.yx))+1e-5);float t=clamp(-d/.15,0.,1.),b=pow(1.-t,3.);vec2 f=-g*b*.19*(1.-max(.72*mic,pho));
 vec3 i=vec3(inn(p+f*.96).r,inn(p+f).g,inn(p+f*1.04).b);if(rd>.01)i=rods(i,p+f*.22);float rim=pow(1.-clamp(-d/.026,0.,1.),2.2);vec2 l=normalize(vec2(-.55,.8)+lt*.5);float s1=pow(max(dot(g,l),0.),2.5),s2=pow(max(dot(g,-l),0.),4.);
 i+=rim*(s1*vec3(.90,.98,1.)*.95+s2*vec3(1.,.82,.80)*.6+.10);i-=rim*(1.-s1)*.10;i+=pow(1.-clamp(-d/.10,0.,1.),3.)*(s1*.22+s2*.10)*vec3(.8,.95,1.);col=mix(col,i,smoothstep(px,-px,d));}
 float q=length(p-dish.xy)-dish.z*1.085;float ring=max(mic,pho);col=mix(col,vec3(.93,.98,.99),ring*.75*smoothstep(px*1.6,0.,abs(q)));col=mix(col,vec3(.93,.98,.99),ring*.10*smoothstep(px,-px,q)*smoothstep(-px,px,d));
@@ -55,7 +55,7 @@ loop(sec, (t, dt) => { const b = sec.getBoundingClientRect(), tg = cl(-b.top / (
  rail.style.setProperty('--q', mix(.0, 1, q).toFixed(4));
  const meet = ss(.02, .17, q), fall = ss(.27, .41, q), sink = ss(.41, .50, q), dish = ss(.48, .62, q), res = ss(.75, .88, q), ox = sx * .03, oy = sy * .02, sp = m ? a * .265 : .34;
  C.fill(0); WG.fill(0); const put = (i, x, y, r, w = 0) => { C[i * 3] = x; C[i * 3 + 1] = y; C[i * 3 + 2] = r; WG[i] = w; };
- const big = mix(R * (m ? .5 : .70), R * .86, meet) * mix(1, 1.16, dish) + Math.sin(sink * Math.PI) * .012;
+ const big = mix(R * (m ? .53 : .70), R * .86, meet) * mix(1, 1.16, dish) + Math.sin(sink * Math.PI) * .012;
  put(0, mix(sp, 0, meet) + ox, y0 + oy + Math.sin(T * .7) * .004, big); put(1, mix(-sp, 0, meet) + ox, y0 + oy + Math.cos(T * .6) * .004, big * mix(.82, .6, meet), 0);
  /* the sample: one pink drop falls in and spreads */
  const fy = mix(.64, y0 + oy + big * .15, fall * fall); put(2, ox * 1.4, fy, q > .24 ? .046 * (1 - dish * .99) * mix(1, 1.5, sink) : 0, 1 - dish);
@@ -95,13 +95,13 @@ loop($('.dial'), (t, dt) => { vis += (week - vis) * (1 - Math.exp(-dt * 10)); co
  g.uniform2f(u('res'), cv.width, cv.height); g.uniform4fv(u('c'), B); g.uniform1f(u('T'), T); g.uniform1f(u('warm'), ss(8, 40, vis)); g.drawArrays(g.TRIANGLES, 0, 3); }); })();
 
 /* ---------- scroll: header tone, film growth, window ---------- */
-const top = $('.top'), zones = $$('#story,[data-tone]'), why = $('#why'), con = $('#contact'), win = $('.win'), mb = $('.mbar'), px = $$('[data-px]'), ctas = $$('main .btn.one'); let ly = scrollY, up = false;
+const top = $('.top'), zones = $$('#story,[data-tone]'), why = $('#why'), con = $('#contact'), win = $('.win'), fp = $('.frame picture'), mb = $('.mbar'), px = $$('[data-px]'), ctas = $$('main .btn.one'); let ly = scrollY, up = false;
 const tick = () => { const y = scrollY, vh = innerHeight; let z = zones[0]; for (const s of zones) { const b = s.getBoundingClientRect(); if (b.top <= 46 && b.bottom > 46) z = s; } const st = z.id === 'story'; top.classList.toggle('dark', st ? !!window.__hd : z.dataset.tone === 'dark');
  if (Math.abs(y - ly) > 6) { up = y > ly; ly = y; } top.classList.toggle('solid', !st); top.classList.toggle('up', up && !st && !$('.node.open') && !$('#sheet.open'));
  { const on = MOB() && ['tests', 'why', 'about', 'stories'].includes(z.id) && !ctas.some(c => { const r = c.getBoundingClientRect(); return r.bottom > 0 && r.top < vh; }); mb.classList.toggle('on', on); mb.setAttribute('aria-hidden', !on); }
  const b = why.getBoundingClientRect(); if (b.top < vh && b.bottom > 0) why.style.setProperty('--g', MOB() ? 0 : ss(.10, .78, -b.top / (b.height - vh)).toFixed(4));
  const f = fill.getBoundingClientRect(); if (f.top < vh && f.bottom > -vh) { const n = ss(0, 1, 0) + cl((vh * .86 - f.top) / (vh * .42 + f.height * .6)) * fw.length; fw.forEach((s, i) => s.classList.toggle('on', i < n)); }
- const c = con.getBoundingClientRect(); if (c.top < vh) win.style.setProperty('--o', RM ? 1 : ss(.95, .12, 1) * 0 + ss(0, 1, cl((vh * .75 - win.getBoundingClientRect().top) / (vh * .7))).toFixed(4));
+ const c = con.getBoundingClientRect(); if (MOB()) fp.style.setProperty('--o', RM ? 1 : ss(0, 1, cl((vh * .86 - fp.getBoundingClientRect().top) / (vh * .62))).toFixed(4)); if (c.top < vh) win.style.setProperty('--o', RM ? 1 : ss(.95, .12, 1) * 0 + ss(0, 1, cl((vh * .75 - win.getBoundingClientRect().top) / (vh * .7))).toFixed(4));
  px.forEach(i => { const r = i.parentNode.getBoundingClientRect(); if (r.top < vh && r.bottom > 0 && !RM) i.style.transform = `translateY(${(((r.top + r.height / 2) / vh - .5) * -6).toFixed(2)}%)`; }); };
 let rq = 0; const ask = () => { rq = rq || requestAnimationFrame(() => { rq = 0; tick(); }); }; addEventListener('scroll', ask, { passive: true }); addEventListener('resize', ask); window.__tone = ask; tick(); document.fonts.ready.then(tick);
 })();
