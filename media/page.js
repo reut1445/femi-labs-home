@@ -13,8 +13,10 @@ new IntersectionObserver(e => { if (!e[0].isIntersecting && !wv.paused) wv.pause
 
 /* links */
 let tt; const toast = s => { const t = $('#toast'); t.textContent = s; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 2600); };
-const go = (id, focus) => { const el = document.getElementById(id); if (!el) return; const far = Math.abs(el.getBoundingClientRect().top) > innerHeight * 3; el.scrollIntoView({ behavior: far || RM ? 'auto' : 'smooth' }); if (focus) el.querySelector('input').focus({ preventScroll: true }); };
-document.addEventListener('click', e => { const a = e.target.closest('a[href^="#"]'); if (!a) return; e.preventDefault(); const id = a.getAttribute('href').slice(1); if (a.dataset.book) { $('#lt').value = a.dataset.book; } if (a.hasAttribute('data-soon')) toast('כאן ייפתח היעד הרלוונטי באתר המלא.'); else if (!id) scrollTo({ top: 0 }); else go(id, id === 'lead' && !MOB()); });
+/* mouse and trackpad: one soft, even scroll for the whole site. A finger keeps the phone's own scroll, which is the smoothest there */
+const L = window.Lenis && !RM && matchMedia('(hover:hover) and (pointer:fine)').matches ? new Lenis({ autoRaf: true, lerp: .125, wheelMultiplier: .95 }) : null; window.__lenis = L;
+const go = (id, focus) => { const el = document.getElementById(id); if (!el) return; const far = Math.abs(el.getBoundingClientRect().top) > innerHeight * 3; if (L) L.scrollTo(el, { immediate: far }); else el.scrollIntoView({ behavior: far || RM ? 'auto' : 'smooth' }); if (focus) el.querySelector('input').focus({ preventScroll: true }); };
+document.addEventListener('click', e => { const a = e.target.closest('a[href^="#"]'); if (!a) return; e.preventDefault(); const id = a.getAttribute('href').slice(1); if (a.dataset.book) { $('#lt').value = a.dataset.book; } if (a.hasAttribute('data-soon')) toast('כאן ייפתח היעד הרלוונטי באתר המלא.'); else if (!id) L ? L.scrollTo(0, { immediate: true }) : scrollTo({ top: 0 }); else go(id, id === 'lead' && !MOB()); });
 $$('form[data-demo]').forEach(f => f.addEventListener('submit', e => { e.preventDefault(); f.reset(); (f.querySelector('.fr') || f.parentNode.querySelector('.fr')).textContent = 'הטופס הושלם בהדמיה. הפרטים לא נשלחו.'; }));
 
 /* cards: the picture leans slightly to the pointer */
@@ -55,9 +57,9 @@ col+=(h(gl_FragCoord.xy)-.5)*.012;gl_FragColor=vec4(col,1.);}`, false);
 if (!G) return; const { g, u } = G; G.tex(0, TX.micro); G.tex(1, TX.hand); G.keep(() => { g.uniform1i(u('A'), 0); g.uniform1i(u('B'), 1); });
 let fr = .2, fy0 = .02, W = 1, H = 1, q = 0, sx = 0, sy = 0, tx = 0, ty = 0, dp = 1, acc = 0, n = 0; const size = () => { W = cv.clientWidth; H = cv.clientHeight; const D = Math.min(devicePixelRatio, MOB() ? 1.6 : 1.4) * dp; cv.width = W * D; cv.height = H * D; g.viewport(0, 0, cv.width, cv.height); if (!MOB()) rail.style.setProperty('--rb', H - $('.steps').offsetTop + 24 + 'px'); rail.style.bottom = MOB() ? '' : 'var(--rb)'; const h2 = $('#how h2'), A = h2.offsetTop + h2.offsetHeight, Z = rail.offsetTop; fr = Math.max(.1, (Z - A - 34) / H / 2.17); fy0 = .5 - (A + Z) / 2 / H; }; new ResizeObserver(size).observe(cv); document.fonts.ready.then(size);
 addEventListener('pointermove', e => { if (e.pointerType !== 'touch') { tx = e.clientX / innerWidth - .5; ty = .5 - e.clientY / innerHeight; } });
-const C = new Float32Array(N * 3), WG = new Float32Array(N); let cur = -1;
-loop(sec, (t, dt) => { const b = sec.getBoundingClientRect(), tg = cl(-b.top / (b.height - innerHeight)); q += (tg - q) * (1 - Math.exp(-dt * 8)); if (window.__q != null) q = window.__q; sx += (tx - sx) * (1 - Math.exp(-dt * 3)); sy += (ty - sy) * (1 - Math.exp(-dt * 3));
- acc += dt; if (++n === 40) { if (acc / 40 > .024 && dp > .6) { dp *= .82; size(); } acc = 0; n = 0; }
+const C = new Float32Array(N * 3), WG = new Float32Array(N); let cur = -1, still = 0, heavy = false;
+loop(sec, (t, dt) => { const b = sec.getBoundingClientRect(), tg = cl(-b.top / (b.height - H)); q += (tg - q) * (1 - Math.exp(-dt * (matchMedia('(hover:none)').matches ? 20 : 13))); if (Math.abs(tg - q) > .0004) still = 0; else still += dt; if (window.__q != null) q = window.__q; sx += (tx - sx) * (1 - Math.exp(-dt * 3)); sy += (ty - sy) * (1 - Math.exp(-dt * 3));
+ acc += dt; if (++n === 40) { heavy = acc / 40 > .040; acc = 0; n = 0; } if (heavy && still > .6 && dp > .6) { dp *= .82; heavy = false; size(); }
  const m = W < 821, a = W / H, T = RM ? 2 : t, y0 = fy0, R = Math.min(.235, a * .40, fr), s = cl(Math.floor(q * 4), 0, 3); if (s !== cur) { cur = s; steps.forEach((l, i) => l.classList.toggle('on', i === s)); }
  rail.style.setProperty('--q', mix(.0, 1, q).toFixed(4));
  const meet = ss(.02, .17, q), fall = ss(.27, .41, q), sink = ss(.41, .50, q), dish = ss(.48, .62, q), res = ss(.75, .88, q), ox = sx * .03, oy = sy * .02, sp = m ? a * .265 : .34;
@@ -109,7 +111,7 @@ loop($('.dial'), (t, dt) => { vis += (week - vis) * (1 - Math.exp(-dt * 10)); co
 
 /* ---------- scroll: header tone, film growth, window ---------- */
 const top = $('.top'), zones = $$('#story,[data-tone]'), why = $('#why'), con = $('#contact'), win = $('.win'), fp = $('.frame picture'), mb = $('.mbar'), px = $$('[data-px]'), ctas = $$('main .btn.one'); let ly = scrollY, up = false;
-const tick = () => { const y = scrollY, vh = innerHeight; let z = zones[0]; for (const s of zones) { const b = s.getBoundingClientRect(); if (b.top <= 46 && b.bottom > 46) z = s; } const st = z.id === 'story'; top.classList.toggle('dark', st ? !!window.__hd : z.dataset.tone === 'dark');
+const tick = () => { const y = scrollY, vh = document.documentElement.clientHeight || innerHeight; let z = zones[0]; for (const s of zones) { const b = s.getBoundingClientRect(); if (b.top <= 46 && b.bottom > 46) z = s; } const st = z.id === 'story'; top.classList.toggle('dark', st ? !!window.__hd : z.dataset.tone === 'dark');
  if (Math.abs(y - ly) > 6) { up = y > ly; ly = y; } top.classList.toggle('solid', !st); top.classList.toggle('up', up && !st && !$('.node.open') && !$('#sheet.open'));
  { const on = MOB() && ['tests', 'why', 'about', 'stories'].includes(z.id) && !ctas.some(c => { const r = c.getBoundingClientRect(); return r.bottom > 0 && r.top < vh; }); mb.classList.toggle('on', on); mb.setAttribute('aria-hidden', !on); }
  const b = why.getBoundingClientRect(); if (b.top < vh && b.bottom > 0) why.style.setProperty('--g', MOB() ? 0 : ss(.10, .78, -b.top / (b.height - vh)).toFixed(4));
